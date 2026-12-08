@@ -177,13 +177,13 @@ async function convertEmail(email) {
         })
 
         if (!res || res.length === 0) {
-            console.log("Failed to find user in Jira with email", email);
+            console.log("Failed to find user in Jira by email");
             return undefined;
         }
 
         return res[0].accountId || res[0].name;
-    } catch(ex) {
-        console.log("Querying username failed: " + ex)
+    } catch {
+        console.log("Jira user lookup failed");
         return getSystemAccountId();
     }
 }
