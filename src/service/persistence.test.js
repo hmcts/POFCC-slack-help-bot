@@ -47,6 +47,39 @@ describe('persistence', () => {
 
             searchUsers.mockRestore();
         })
+
+        describe('lookup failures', () => {
+            const email = 'reporter@example.test';
+            let searchUsers;
+            let log;
+
+            beforeEach(() => {
+                searchUsers = jest.spyOn(persistence.jira, 'searchUsers');
+                log = jest.spyOn(console, 'log').mockImplementation(() => {});
+            });
+
+            afterEach(() => {
+                searchUsers.mockRestore();
+                log.mockRestore();
+            });
+
+            it('returns undefined and logs a fixed message when Jira finds no user', async () => {
+                searchUsers.mockResolvedValue([]);
+
+                await expect(persistence.convertEmail(email)).resolves.toBeUndefined();
+
+                expect(log.mock.calls).toEqual([['Failed to find user in Jira by email']]);
+            });
+
+            it('falls back to the system account and omits Jira request details from logs', async () => {
+                const uri = `https://jira.example.test/rest/api/2/user/search?query=${encodeURIComponent(email)}`;
+                searchUsers.mockRejectedValue(new Error(JSON.stringify({ uri })));
+
+                await expect(persistence.convertEmail(email)).resolves.toBe(SYSTEM_ACCOUNT_ID);
+
+                expect(log.mock.calls).toEqual([['Jira user lookup failed']]);
+            });
+        });
     })
 
     describe('extractJiraId', () => {
